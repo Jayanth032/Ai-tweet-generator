@@ -1,6 +1,8 @@
 import streamlit as st
 from openai import OpenAI
-
+# Store generated result
+if "tweets" not in st.session_state:
+    st.session_state.tweets = None
 st.markdown("""
 <style>
 
@@ -78,7 +80,7 @@ border-left:4px solid #1DA1F2;
 # -------------------------------
 st.markdown(
 """
-<div class='big-title'>🐦 AI Tweet Generator</div>
+<div class='big-title'>✨ AI Tweet Generator</div>
 <div class='subtitle'>
 Turn boring brand briefs into scroll-stopping tweets.<br>
 Because your brand deserves better than "Launching soon 🚀".
@@ -143,24 +145,19 @@ with col2:
         "🎯 Campaign Objective",
         ["Engagement", "Promotion", "Brand Awareness"]
     )
+    tweet_style = st.selectbox(
+        "🎨 Tweet Style",
+        ["Balanced","Viral","Meme","Professional","Storytelling"]
+    )
 
 product = st.text_area(
     "🧾 Describe the product or service",
     placeholder="Example: Premium running shoes designed for marathon athletes"
 )
 
-# -------------------------------
-# GENERATE BUTTON
-# -------------------------------
-if st.button("🚀 Generate Viral Tweets","colour red"):
 
-    if not brand or not product:
-        st.warning("⚠️ Please enter at least the brand name and product description.")
-        st.stop()
-
-    with st.spinner("Analyzing brand voice and generating tweets..."):
-
-        prompt = f"""
+# CREATE PROMPT FIRST
+prompt = f"""
 You are a professional social media strategist.
 
 Analyze the following brand information and infer the brand voice.
@@ -198,6 +195,45 @@ Tweets:
 ...
 10.
 """
+# -------------------------------
+# GENERATE BUTTON
+# -------------------------------
+if st.button("🚀 Generate Viral Tweets"):
+
+    if not brand or not product:
+        st.warning("⚠️ Please enter at least the brand name and product description.")
+        st.stop()
+
+    with st.spinner("Analyzing brand voice and generating tweets..."):
+
+        response = client.chat.completions.create(
+            model="deepseek/deepseek-chat",
+            messages=[{"role": "user", "content": prompt}]
+        )
+
+        st.session_state.tweets = response.choices[0].message.content
+       # DISPLAY GENERATED TWEETS
+if st.session_state.tweets:
+
+    st.divider()
+
+    st.subheader("✨ Generated Brand Voice & Tweets")
+
+    st.markdown(st.session_state.tweets)
+
+    # BUTTON TO GENERATE MORE
+    if st.button("🔄 Generate 10 More Tweets"):
+
+        with st.spinner("Generating more tweets..."):
+
+            response = client.chat.completions.create(
+                model="deepseek/deepseek-chat",
+                messages=[{"role": "user", "content": prompt}]
+            )
+
+            st.session_state.tweets = response.choices[0].message.content
+
+            st.rerun()
 
         response = client.chat.completions.create(
             model="deepseek/deepseek-chat",
